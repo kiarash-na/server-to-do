@@ -32,6 +32,10 @@ sudo systemctl enable --now fail2ban
 ```
 Sane defaults to consider in `jail.local`: `bantime = 1h`, `maxretry = 5`, and **always** `ignoreip = 127.0.0.1/8 ::1` — add your own static IP only if you truly have one (a stale entry here locks *you* out later).
 
+Two traps that keep the counters near zero while bots are clearly knocking:
+- **SSH on another port too?** The stock `[sshd]` jail bans port 22 only (`port = ssh`). List every SSH port: `port = 22,2222`.
+- **Password login is off (Level 0)**, so most bots only log `Connection closed by authenticating user … [preauth]` — which the default `mode = normal` ignores. Compare `sudo fail2ban-regex /var/log/auth.log 'sshd[mode=aggressive]'` with `'sshd'`; if aggressive matches far more and none of the matches are your IP (`--print-all-matched`), set `mode = aggressive` in `[sshd]`. Slow bots (a few tries per hour per IP) stay under the default 10-minute `findtime`; `findtime = 1h` catches them.
+
 ## ✅ Verify it worked
 ```bash
 sudo fail2ban-client status            # lists jails, expect: sshd
